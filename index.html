@@ -106,6 +106,10 @@ body.lay2 .pt.next{background:var(--acc);border-color:var(--l2pn)}
 body.lay2 .pt.next .n,body.lay2 .pt.next .t{color:#1b1400}
 body.lay2 #run{top:994px;height:86px;background:var(--l2pn);color:var(--l2ink)}
 body.lay2 #run span{font-size:42px;color:var(--l2ink)}
+/* tata letak 3: live Makkah (memakai gaya papan informasi) */
+#live{display:none}
+body.lay3 #live{display:block;position:absolute;left:708px;top:166px;width:1188px;height:654px;border-radius:22px;overflow:hidden;pointer-events:none}
+#live iframe{width:100%;height:100%;border:0;background:#000}
 /* kontrol layar */
 #ui{position:fixed;left:12px;bottom:12px;z-index:20;display:flex;gap:8px;opacity:0;transition:opacity .4s;pointer-events:none}
 #ui.show{opacity:1;pointer-events:auto}
@@ -150,6 +154,7 @@ body.lay2 #run span{font-size:42px;color:var(--l2ink)}
 <body class="m-dig">
 <div id="stage">
  <div id="slides"></div>
+  <div id="live"></div>
  <div id="top">
   <div id="dt"><p id="dM"></p><p id="dH" lang="ar" dir="rtl"></p></div>
   <div id="mid"><img id="logo" alt="Logo" src=""><div style="min-width:0"><h1 id="nm"></h1><p id="al"></p></div></div>
@@ -201,8 +206,9 @@ body.lay2 #run span{font-size:42px;color:var(--l2ink)}
   <label>Imbauan saat khutbah</label><input type="text" id="f_kimb">
  </section>
  <section class="lokal"><h3>Tampilan</h3>
-  <label>Tata letak</label><div class="seg" id="f_lay"><button type="button" data-v="l1">Foto penuh</button><button type="button" data-v="l2">Papan informasi</button></div>
-  <label class="chk"><input type="checkbox" id="f_imsakOn"> Tampilkan jadwal Imsak</label>
+  <label>Tata letak</label><div class="seg" id="f_lay"><button type="button" data-v="l1">Foto penuh</button><button type="button" data-v="l2">Papan informasi</button><button type="button" data-v="l3">Live Makkah</button></div>
+  <label>Tautan siaran (kosongkan untuk siaran bawaan)</label><input type="text" id="f_live">
+   <label class="chk"><input type="checkbox" id="f_imsakOn"> Tampilkan jadwal Imsak</label>
   <label>Imsak berapa menit sebelum Subuh</label><input type="number" id="f_imsak" min="1">
   <label>Teks hikmah di kolom kiri (tata letak Papan informasi). Satu baris satu teks; sumber setelah tanda |</label><textarea id="f_info"></textarea>
   <label>Jenis jam</label><div class="seg" id="f_jam"><button type="button" data-v="m-dig">Digital</button><button type="button" data-v="m-ana">Analog</button><button type="button" data-v="m-both">Keduanya</button></div>
@@ -249,7 +255,7 @@ adz:3,pre:5,iq:[10,0,0,10,10,10,10],sh:[15,0,0,15,15,10,15],jpre:15,khut:30,jsh:
 jimb:'Mari perbanyak shalawat dan membaca Surat Al-Kahfi\nLaksanakan sholat tahiyatul masjid sebelum duduk\nIsi shaf terdepan terlebih dahulu\nSenyapkan ponsel Anda',
 kimb:'Mohon tenang, tidak berbicara, dan senyapkan ponsel',
 jam:'m-dig',tema:'',run:'Selamat datang di Masjid Al Arqam MA Al I’tisham Playen  ✦  Luruskan dan rapatkan shaf  ✦  Senyapkan ponsel saat sholat berjamaah  ✦  “Sebaik-baik kalian adalah yang belajar Al-Qur’an dan mengajarkannya.” (HR. Bukhari)',
-spd:110,int:15,beep:true,lay:'l1',imsak:0,
+spd:110,int:15,beep:true,lay:'l1',live:'',imsak:0,
 info:'Sebaik-baik kalian adalah yang belajar Al-Qur’an dan mengajarkannya. | HR. Bukhari\nShalat berjamaah lebih utama dua puluh tujuh derajat daripada shalat sendirian. | HR. Bukhari dan Muslim\nBersuci adalah sebagian dari iman. | HR. Muslim\nBarangsiapa membangun masjid karena Allah, Allah bangunkan untuknya rumah di surga. | HR. Bukhari dan Muslim\nSenyummu di hadapan saudaramu adalah sedekah. | HR. Tirmidzi'};
 const KEY='jsd_cfg_v1',IKEY='jsd_img_v1';
 const AKEY='jsd_api',RKEY='jsd_rev',LKEY='jsd_list';
@@ -292,7 +298,7 @@ function face(id){let s='<svg viewBox="0 0 200 200">';for(let i=0;i<60;i++){cons
 face('clock');
 let T=[],dayKey='',jum=false;
 function applyCfg(){
- document.body.className=CF.jam+(CF.tema?' '+CF.tema:'')+(CF.lay==='l2'?' lay2':'');infIdx=-1;infLast=0;
+ document.body.className=CF.jam+(CF.tema?' '+CF.tema:'')+(CF.lay==='l2'?' lay2':CF.lay==='l3'?' lay2 lay3':'');infIdx=-1;infLast=0;
  $('nm').textContent=CF.nama;$('al').textContent=CF.alamat;$('logo').src=CF.logo||'';
  $('runT').textContent=CF.run;runX=0;
  buildSlides();dayKey='';
@@ -316,8 +322,18 @@ function buildSlides(){
 }
 /* ---------- teks hikmah (tata letak 2) ---------- */
 let infIdx=-1,infLast=0;
-function infoTick(){if(CF.lay!=='l2')return;const arr=String(CF.info||'').split('\n').map(x=>x.trim()).filter(Boolean);const el=$('info');if(!arr.length){$('infT').textContent=CF.nama;$('infS').textContent=CF.alamat;return}
+function infoTick(){if(CF.lay==='l1')return;const arr=String(CF.info||'').split('\n').map(x=>x.trim()).filter(Boolean);const el=$('info');if(!arr.length){$('infT').textContent=CF.nama;$('infS').textContent=CF.alamat;return}
  if(infIdx<0||Date.now()-infLast>15000){infIdx=(infIdx+1)%arr.length;infLast=Date.now();el.style.opacity=0;setTimeout(()=>{const p=arr[infIdx%arr.length].split('|');$('infT').textContent=p[0].trim();$('infS').textContent=(p[1]||'').trim();const t=$('infT');t.style.fontSize=p[0].length>150?'28px':p[0].length>90?'31px':'34px';el.style.opacity=1},500)}}
+/* ---------- siaran langsung Makkah (tata letak 3) ---------- */
+const LIVE_ID='IsJTAdC3-Jw';
+function liveSrc(){const v=String(CF.live||'').trim();
+ const id=(v.match(/(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/)([\w-]{11})(?![\w-])/)||v.match(/^([\w-]{11})$/)||[])[1];
+ const ch=(v.match(/UC[\w-]{22}/)||[])[0],vid=id||(ch?'':LIVE_ID);
+ return'https://www.youtube.com/embed/'+(vid?vid+'?':'live_stream?channel='+ch+'&')+'autoplay=1&mute=1&controls=0&playsinline=1&rel=0'}
+/* siaran dilepas saat adzan, iqamah, sholat, khutbah, atau offline */
+function liveTick(m){const box=$('live'),want=CF.lay==='l3'&&navigator.onLine&&(!m||m==='jmenjelang'),src=want?liveSrc():'';
+ if((box.dataset.src||'')===src)return;box.dataset.src=src;
+ box.innerHTML=src?`<iframe src="${src}" title="Siaran langsung Masjidil Haram" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`:''}
 /* ---------- teks berjalan ---------- */
 let runX=0,lastF=performance.now();
 function runLoop(t){const dt=(t-lastF)/1000;lastF=t;const el=$('runT');runX-=(+CF.spd||110)*dt;if(-runX>el.offsetWidth)runX=0;el.style.transform=`translateX(${runX}px)`;requestAnimationFrame(runLoop)}
@@ -382,9 +398,9 @@ function tick(){
  $('cdA').textContent=nameOf(ni)+'  −'+hms(target-cur);
  let S=state(now);
  if(simMode){if(Date.now()>simEnd)simMode='';else{const r=(simEnd-Date.now())/1000;S={m:simMode,i:simMode.startsWith('j')||simMode==='khutbah'?3:ni,left:r,t:cur}}}
- sounds(now);
+ sounds(now);liveTick(S.m);
  // jum'at menjelang
- const jmOn=S.m==='jmenjelang';$('jm').style.display=jmOn?'block':'none';$('info').style.visibility=jmOn?'hidden':'';$('cd').style.display=jmOn&&CF.lay!=='l2'?'none':'flex';
+ const jmOn=S.m==='jmenjelang';$('jm').style.display=jmOn?'block':'none';$('info').style.visibility=jmOn?'hidden':'';$('cd').style.display=jmOn&&CF.lay==='l1'?'none':'flex';
  if(jmOn){$('jmC').textContent=hms(S.left);const arr=CF.jimb.split('\n').map(x=>x.trim()).filter(Boolean);if(arr.length){if(Date.now()-jmLast>8000){jmIdx=(jmIdx+1)%arr.length;jmLast=Date.now()}$('jmI').textContent=arr[jmIdx%arr.length]}}
  const ov=$('ov');
  if(!S.m||jmOn){ov.style.display='none';return}
@@ -412,7 +428,7 @@ function openSet(){
  $('f_iht').value=CF.iht;grid('f_kor',CF.kor,[0,1,2,3,4,5,6]);seg('f_hij',CF.hij);
  $('f_adz').value=CF.adz;$('f_pre').value=CF.pre;grid('f_iq',CF.iq,FARD);grid('f_sh',CF.sh,FARD);
  $('f_jpre').value=CF.jpre;$('f_khut').value=CF.khut;$('f_jsh').value=CF.jsh;$('f_jimb').value=CF.jimb;$('f_kimb').value=CF.kimb;
- seg('f_lay',CF.lay);$('f_imsakOn').checked=+CF.imsak>0;$('f_imsak').value=+CF.imsak||10;$('f_imsak').disabled=!(+CF.imsak>0);$('f_imsakOn').onchange=()=>{$('f_imsak').disabled=!$('f_imsakOn').checked};$('f_info').value=CF.info;seg('f_jam',CF.jam);seg('f_tema',CF.tema);$('f_run').value=CF.run;$('f_spd').value=CF.spd;$('f_int').value=CF.int;$('f_beep').checked=CF.beep;
+ seg('f_lay',CF.lay);$('f_live').value=CF.live||'';$('f_imsakOn').checked=+CF.imsak>0;$('f_imsak').value=+CF.imsak||10;$('f_imsak').disabled=!(+CF.imsak>0);$('f_imsakOn').onchange=()=>{$('f_imsak').disabled=!$('f_imsakOn').checked};$('f_info').value=CF.info;seg('f_jam',CF.jam);seg('f_tema',CF.tema);$('f_run').value=CF.run;$('f_spd').value=CF.spd;$('f_int').value=CF.int;$('f_beep').checked=CF.beep;
  ['f_lat','f_lng','f_tz','f_fajr','f_isha','f_iht'].forEach(id=>$(id).oninput=preview);$('f_kor').oninput=preview;
  thumbs();preview();$('msg').textContent='';$('f_api').value=API;$('pn').classList.toggle('api',!!API);$('apiMsg').textContent=API?statText():'';$('set').classList.add('on')
 }
@@ -420,7 +436,7 @@ function closeSet(){$('set').classList.remove('on')}
 function gather(){const c=JSON.parse(JSON.stringify(CF));
  Object.assign(c,{nama:$('f_nama').value.trim()||DEF.nama,alamat:$('f_alamat').value.trim(),lat:+$('f_lat').value,lng:+$('f_lng').value,tz:+$('f_tz').value,met:segv('f_met')||'kemenag',fajr:+$('f_fajr').value||20,isha:+$('f_isha').value||18,iht:+$('f_iht').value||0,kor:readGrid('f_kor',CF.kor),hij:+segv('f_hij')||0,
  adz:Math.max(1,+$('f_adz').value||3),pre:Math.max(0,+$('f_pre').value||0),iq:readGrid('f_iq',CF.iq),sh:readGrid('f_sh',CF.sh),jpre:+$('f_jpre').value||0,khut:Math.max(5,+$('f_khut').value||30),jsh:+$('f_jsh').value||0,jimb:$('f_jimb').value,kimb:$('f_kimb').value,
- lay:segv('f_lay')||'l1',imsak:$('f_imsakOn').checked?Math.max(1,+$('f_imsak').value||10):0,info:$('f_info').value,jam:segv('f_jam')||'m-dig',tema:segv('f_tema'),run:$('f_run').value,spd:+$('f_spd').value||110,int:+$('f_int').value||15,beep:$('f_beep').checked});return c}
+ lay:segv('f_lay')||'l1',live:$('f_live').value.trim(),imsak:$('f_imsakOn').checked?Math.max(1,+$('f_imsak').value||10):0,info:$('f_info').value,jam:segv('f_jam')||'m-dig',tema:segv('f_tema'),run:$('f_run').value,spd:+$('f_spd').value||110,int:+$('f_int').value||15,beep:$('f_beep').checked});return c}
 function preview(){const keep=CF;CF=gather();const t=calc(new Date());CF=keep;$('prev').innerHTML='<b>Jadwal hari ini:</b> '+t.map((m,i)=>NAMES[i]+' '+hm(m)).join(' · ')}
 function saveSet(){const c=gather();if(!store(KEY,c)){msg('Gagal menyimpan: memori perangkat penuh. Hapus logo atau beberapa gambar.');return}CF=c;applyCfg();closeSet()}
 function msg(t){$('msg').textContent=t}
